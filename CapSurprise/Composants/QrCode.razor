@@ -1,0 +1,26 @@
+@using QRCoder
+@using System.Text
+
+@((MarkupString)svg)
+
+@code {
+    [Parameter, EditorRequired] public string Texte { get; set; } = "";
+
+    private string svg = "";
+
+    // Dessin SVG à partir de la matrice : pas de dépendance graphique, fonctionne en WebAssembly.
+    protected override void OnParametersSet()
+    {
+        using var generateur = new QRCodeGenerator();
+        using var donnees = generateur.CreateQrCode(Texte, QRCodeGenerator.ECCLevel.M);
+        var matrice = donnees.ModuleMatrix;
+        var taille = matrice.Count;
+
+        var chemin = new StringBuilder();
+        for (var y = 0; y < taille; y++)
+            for (var x = 0; x < taille; x++)
+                if (matrice[y][x]) chemin.Append($"M{x},{y}h1v1h-1z");
+
+        svg = $"""<svg class="qr" viewBox="0 0 {taille} {taille}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="{taille}" height="{taille}" fill="#fff"/><path d="{chemin}" fill="#000"/></svg>""";
+    }
+}

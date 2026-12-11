@@ -1,0 +1,509 @@
+@using System.Text.Json
+@implements IDisposable
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<main class="page @(p.VoyageRevele ? "theme-voyage" : "theme-noel")">
+    @if (!p.VoyageRevele)
+    {
+        <Neige />
+    }
+
+    @if (MissionEnCours && !Perdu)
+    {
+        <div class="chrono @(Restant.TotalSeconds < 300 ? "urgent" : "")" role="timer" aria-label="Temps restant">
+            <span class="chrono-temps">⏱ @Format(Restant)</span>
+            <span class="chrono-salle">Étape @(Math.Min(p.Salle + 1, NbEtapes))/@NbEtapes</span>
+        </div>
+    }
+
+    <header class="entete">
+        <div class="marque">@(p.VoyageRevele ? $"✈ {Voyage.Compagnie}" : "✦ PÔLE NORD ✦")</div>
+    </header>
+
+    @if (!charge)
+    {
+        <p class="chargement">…</p>
+    }
+    else if (!p.Demarre)
+    {
+        <SceneIntro Lancer="Commencer" />
+    }
+    else if (p.TempsFinalSecondes is null)
+    {
+        @if (Perdu)
+        {
+            <section class="apparait">
+                <div class="scene scene-nuit" aria-hidden="true">
+                    <div class="dort">🎅💤<span>🎒</span></div>
+                </div>
+                <div class="carte perdu">
+                    <p class="surtitre">Temps écoulé</p>
+                    <h2>Le Père Noël a raté son avion…</h2>
+                    <p class="lettre centre">
+                        Il dort à l'aéroport, roulé en boule sur les morceaux de ton cadeau. Les lutins ont promis de réessayer :
+                        la mission recommence depuis le début.
+                    </p>
+                    <button class="bouton plein" @onclick="Rejouer">Recommencer la mission</button>
+                </div>
+            </section>
+        }
+        else if (recompense is not null)
+        {
+            <section class="carte revelation apparait" @key="recompense">
+                <div class="grand-emoji">@recompense.RecompenseEmoji</div>
+                @if (recompense.Tampon is not null)
+                {
+                    <div class="tampon-geant">@recompense.Tampon</div>
+                }
+                <h2>@recompense.RecompenseTitre</h2>
+                @if (p.Salle <= Scenario.NbMorceaux)
+                {
+                    <div class="morceau-trouve">🧩 Morceau @p.Salle / @Scenario.NbMorceaux</div>
+                }
+                <p class="lettre centre">@recompense.RecompenseTexte</p>
+                <button class="bouton plein" @onclick="() => recompense = null">Étape suivante ✦</button>
+            </section>
+        }
+        else
+        {
+            @switch (p.Salle)
+            {
+                case 0:
+                    <SceneGps IndicesVus="IndicesVus" DemanderIndice="DemanderIndice" Reussi="EtapeReussie" />
+                    break;
+                case 1:
+                    <SceneLondres IndicesVus="IndicesVus" DemanderIndice="DemanderIndice" Reussi="EtapeReussie" />
+                    break;
+                case 2:
+                    <SceneHeathrow Resolues="p.EnigmesResolues" Resolue="ResoudrePiece" IndicesVus="IndicesVus" DemanderIndice="DemanderIndice" Penalite="MauvaisVol" Reussi="EtapeReussie" />
+                    break;
+                case 3:
+                    <ScenePorto IndicesVus="IndicesVus" DemanderIndice="DemanderIndice" Reussi="EtapeReussie" />
+                    break;
+                case 4:
+                    <SceneRome Resolues="p.EnigmesResolues" PieceResolue="ResoudrePiece"
+                               IndicesVus="IndicesVus" DemanderIndice="DemanderIndice" Reussi="EtapeReussie" />
+                    break;
+                default:
+                    <SceneBarcelone IndicesVus="IndicesVus" DemanderIndice="DemanderIndice" Reussi="EtapeReussie" />
+                    break;
+            }
+        }
+
+        @if (!Perdu)
+        {
+            <section class="passeport">
+                <h3>🎁 Ton cadeau (en morceaux)</h3>
+                <div class="morceaux">
+                    @for (var m = 0; m < Scenario.NbMorceaux; m++)
+                    {
+                        var trouve = m < p.Salle;
+                        <span class="morceau puzzle @(trouve ? "trouve" : "")">@(trouve ? "🧩" : "?")</span>
+                    }
+                </div>
+                <h3>🛂 Passeport du Père Noël</h3>
+                <div class="tampons-passeport">
+                    @foreach (var escale in Scenario.Escales.Where(e => e.Tampon is not null))
+                    {
+                        var obtenu = Array.IndexOf(Scenario.Escales, escale) < p.Salle;
+                        <span class="tampon @(obtenu ? "obtenu" : "")">@(obtenu ? escale.Tampon : "?")</span>
+                    }
+                </div>
+                <p class="rappel-carte">💌 Ta carte de Noël est ton meilleur outil.</p>
+            </section>
+        }
+    }
+    else if (!p.VoyageRevele)
+    {
+        <section class="apparait">
+            <div class="scene scene-tarmac" aria-label="Le traîneau décolle">
+                <div class="avion-gare">✈️</div>
+                <div class="traineau-decolle"><span class="rennes">🦌🦌🦌</span>🛷🎅👋</div>
+                <div class="piste"></div>
+            </div>
+            <div class="carte revelation">
+                <p class="surtitre">Mission accomplie en @Format(TimeSpan.FromSeconds(p.TempsFinalSecondes.Value))</p>
+                <h2>Le cadeau est recollé !</h2>
+                <div class="morceaux complet">
+                    @foreach (var morceau in Scenario.CadeauAssemble)
+                    {
+                        <span class="morceau trouve">@morceau</span>
+                    }
+                </div>
+                <p class="lettre centre">
+                    Le traîneau décolle, le Père Noël te fait coucou (avec son coup de soleil).
+                    Les cinq morceaux tiennent avec trois rouleaux de scotch de lutin.
+                    L'hôtesse Yoyo Airline te tend l'enveloppe : elle est à ton nom.
+                </p>
+                <button class="bouton plein" @onclick="RevelerVoyage">Ouvrir l'enveloppe</button>
+            </div>
+        </section>
+        <Confettis />
+    }
+    else if (!p.BilletOuvert)
+    {
+        <section class="apparait">
+            <div class="carte lettre-pere-noel">
+                <p class="lettre">
+                    <em>Merci, @Voyage.Prenom ! Désolé pour la chute : Rudolph regardait son téléphone.
+                    Sans toi, ton cadeau serait encore éparpillé dans toute l'Europe. Moi, j'ai assez voyagé pour cette année :
+                    à vous deux de jouer.</em>
+                </p>
+                <p class="signature">Le Père Noël 🎅</p>
+                <p class="ps"><em>PS : cette fois, c'est @Voyage.Signature qui tient la carte.</em></p>
+            </div>
+
+            <div class="carte revelation">
+                <div class="grand-emoji">✈️</div>
+                <p class="surtitre">Ton cadeau de Noël</p>
+                <h2>Un city trip de 3 jours !</h2>
+                <p class="lettre centre">
+                    Londres, Porto, Rome ou Barcelone : les quatre villes que tu viens de traverser.
+                    <strong>3 jours, 2 passagers</strong>, et c'est toi qui choisis la destination.
+                </p>
+            </div>
+
+            <div class="cartes">
+                @foreach (var d in Destinations.Proposees)
+                {
+                    <button class="carte-postale retournee @(ouverte == d.Id ? "selection" : "")"
+                            @onclick="() => Voir(d.Id)" aria-pressed="@(ouverte == d.Id)">
+                        <span class="cp-emoji">@d.Emoji</span>
+                        <span class="cp-nom">@d.Nom</span>
+                    </button>
+                }
+            </div>
+
+            <button class="bouton plein vers-billet" @onclick="OuvrirBillet">Voir mon billet d'avion ✈</button>
+
+            <div id="detail">
+                @if (ouverte is { } id)
+                {
+                    var d = Destinations.Get(id);
+                    <section class="carte detail apparait" @key="id">
+                        <div class="grand-emoji">@d.Emoji</div>
+                        <h2>@d.Nom</h2>
+                        <p class="pays">@d.Pays</p>
+                        <ul class="promesses">
+                            @foreach (var promesse in d.Promesses)
+                            {
+                                <li>@promesse</li>
+                            }
+                        </ul>
+                    </section>
+                }
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="final">
+            @if (impression)
+            {
+                <p class="imprime">Impression de ton billet…</p>
+            }
+            <div class="fente"></div>
+            <div class="sortie @(impression ? "" : "ouverte")">
+                <Billet Interactif="true" TempsMission="p.TempsFinalSecondes"
+                        Choix="p.Destination" ChoixChanged="ChoisirDestination"
+                        Mois="@p.Mois" MoisChanged="ChoisirMois"
+                        Moment="@p.Moment" MomentChanged="ChoisirMoment" />
+            </div>
+            @if (!impression)
+            {
+                <div class="fin apparait-tard">
+                    <p>@Voyage.MotDeLaFin</p>
+                    <p class="signature">@Voyage.Signature</p>
+                    <button class="bouton plein whatsapp" disabled="@(p.Destination is null || envoiEnCours)" @onclick="Envoyer">
+                        @(envoiEnCours ? "Préparation du billet…" : envoiPret ? "Envoyer mon billet" : $"Envoyer à {Voyage.Compagnie}")
+                    </button>
+                    @if (p.Destination is null)
+                    {
+                        <p class="aide">Coche d'abord ta destination préférée sur le billet.</p>
+                    }
+                    @if (messageEnvoi is not null)
+                    {
+                        <p class="aide">@messageEnvoi</p>
+                    }
+                </div>
+                @if (premiereImpression)
+                {
+                    <Confettis />
+                }
+            }
+        </section>
+
+        @* Copie figée du billet, hors écran, photographiée pour le PDF. *@
+        <div class="capture" aria-hidden="true">
+            <Billet Id="billet-pdf" TempsMission="p.TempsFinalSecondes" Choix="p.Destination" Mois="@p.Mois" Moment="@p.Moment" />
+        </div>
+    }
+
+    @if (p.Demarre)
+    {
+        <footer class="pied">
+            @if (confirmerRaz)
+            {
+                <span>Tout effacer et recommencer ?</span>
+                <button class="lien" @onclick="Recommencer">Oui</button>
+                <button class="lien" @onclick="() => confirmerRaz = false">Non</button>
+            }
+            else
+            {
+                <button class="lien discret" @onclick="() => confirmerRaz = true">Recommencer</button>
+            }
+        </footer>
+    }
+</main>
+
+@code {
+    private const string Cle = "cadeau-noel-v7";
+    private static int NbEtapes => Scenario.Escales.Length;
+
+    private Progression p = new();
+    private bool charge, confirmerRaz, impression, premiereImpression, defilerVersDetail;
+    private bool envoiEnCours, envoiPret;
+    private string? messageEnvoi;
+    private Escale? recompense;
+    private DestinationId? ouverte;
+    private readonly CancellationTokenSource arret = new();
+
+    private bool MissionEnCours => p.Demarre && p.Debut is not null && p.TempsFinalSecondes is null;
+
+    private TimeSpan Ecoule =>
+        p.Debut is { } debut ? DateTime.UtcNow - debut + TimeSpan.FromSeconds(p.PenalitesSecondes) : TimeSpan.Zero;
+
+    private TimeSpan Restant
+    {
+        get
+        {
+            var reste = Voyage.DureeMission - Ecoule;
+            return reste > TimeSpan.Zero ? reste : TimeSpan.Zero;
+        }
+    }
+
+    private bool Perdu => MissionEnCours && Restant == TimeSpan.Zero;
+
+    private int IndicesVus => p.Salle < p.IndicesSalles.Count ? p.IndicesSalles[p.Salle] : 0;
+
+    private static string Format(TimeSpan t) => $"{(int)t.TotalMinutes:00}:{t.Seconds:00}";
+
+    protected override void OnInitialized() => _ = Battre(arret.Token);
+
+    // Le chrono : un rafraîchissement par seconde pendant la mission.
+    private async Task Battre(CancellationToken jeton)
+    {
+        using var minuterie = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await minuterie.WaitForNextTickAsync(jeton))
+            {
+                if (MissionEnCours) await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    public void Dispose() => arret.Cancel();
+
+    protected override async Task OnAfterRenderAsync(bool premierRendu)
+    {
+        if (premierRendu)
+        {
+            if (new Uri(Nav.Uri).Query.Contains("reset", StringComparison.OrdinalIgnoreCase))
+            {
+                await Effacer();
+                Nav.NavigateTo(Nav.BaseUri, replace: true);
+            }
+            else
+            {
+                p = await Lire() ?? new();
+            }
+
+            charge = true;
+            StateHasChanged();
+        }
+
+        if (defilerVersDetail)
+        {
+            defilerVersDetail = false;
+            await Js("cadeau.defiler", "detail");
+        }
+    }
+
+    // --- Mission ---------------------------------------------------------
+
+    private static List<int> ZeroIndices() => Enumerable.Repeat(0, Scenario.Escales.Length).ToList();
+
+    private async Task Commencer()
+    {
+        p.Demarre = true;
+        p.Debut = DateTime.UtcNow;
+        p.IndicesSalles = ZeroIndices();
+        await Sauver();
+        await Js("cadeau.haut");
+    }
+
+    private async Task Rejouer()
+    {
+        p.Debut = DateTime.UtcNow;
+        p.PenalitesSecondes = 0;
+        p.Salle = 0;
+        p.EnigmesResolues = [];
+        p.IndicesSalles = ZeroIndices();
+        recompense = null;
+        await Sauver();
+        await Js("cadeau.haut");
+    }
+
+    private async Task DemanderIndice()
+    {
+        if (p.IndicesSalles.Count < NbEtapes) p.IndicesSalles = ZeroIndices();
+        p.IndicesSalles[p.Salle]++;
+        p.PenalitesSecondes += (int)Voyage.PenaliteIndice.TotalSeconds;
+        await Sauver();
+    }
+
+    private async Task MauvaisVol()
+    {
+        p.PenalitesSecondes += (int)Voyage.PenaliteMauvaisVol.TotalSeconds;
+        await Sauver();
+    }
+
+    private async Task ResoudrePiece(int i)
+    {
+        if (!p.EnigmesResolues.Contains(i)) p.EnigmesResolues.Add(i);
+        await Sauver();
+    }
+
+    private async Task EtapeReussie()
+    {
+        if (Perdu) return;
+
+        var escale = Scenario.Escales[p.Salle];
+        p.Salle++;
+
+        if (p.Salle >= NbEtapes)
+            p.TempsFinalSecondes = (int)Ecoule.TotalSeconds;
+        else
+            recompense = escale;
+
+        await Sauver();
+        await Js("cadeau.haut");
+    }
+
+    // --- Voyage ----------------------------------------------------------
+
+    private async Task RevelerVoyage()
+    {
+        p.VoyageRevele = true;
+        p.CartesRetournees = Destinations.Proposees.Select(d => d.Id).ToList();
+        await Sauver();
+        await Js("cadeau.haut");
+    }
+
+    private void Voir(DestinationId id)
+    {
+        ouverte = id;
+        defilerVersDetail = true;
+    }
+
+    private async Task OuvrirBillet()
+    {
+        p.BilletOuvert = true;
+        impression = premiereImpression = true;
+        await Sauver();
+        await Js("cadeau.haut");
+        StateHasChanged();
+        await Task.Delay(1800);
+        impression = false;
+    }
+
+    // Le billet reste modifiable : chaque changement invalide le PDF déjà préparé.
+    private Task ChoisirDestination(DestinationId id) => Modifier(() => p.Destination = id);
+    private Task ChoisirMois(string? mois) => Modifier(() => { p.Mois = string.IsNullOrEmpty(mois) ? null : mois; if (p.Mois is null) p.Moment = null; });
+    private Task ChoisirMoment(string? moment) => Modifier(() => p.Moment = string.IsNullOrEmpty(moment) ? null : moment);
+
+    private async Task Modifier(Action changement)
+    {
+        changement();
+        envoiPret = false;
+        messageEnvoi = null;
+        await Sauver();
+    }
+
+    private async Task Envoyer()
+    {
+        if (p.Destination is not { } id) return;
+        var choisie = Destinations.Get(id);
+        var texte = $"✈️ {Voyage.Compagnie} : je choisis {choisie.Nom}, {Calendrier.Texte(p.Mois, p.Moment).TrimEnd('*').ToLowerInvariant()} ! ❤️";
+
+        try
+        {
+            if (!envoiPret)
+            {
+                envoiEnCours = true;
+                StateHasChanged();
+                await JS.InvokeVoidAsync("cadeau.preparer", "billet-pdf", $"carte-embarquement-{choisie.Nom.ToLowerInvariant()}.pdf");
+                envoiPret = true;
+            }
+
+            var resultat = await JS.InvokeAsync<string>("cadeau.envoyer", texte);
+            messageEnvoi = resultat switch
+            {
+                "ok" => "Billet envoyé ! Bon voyage ✈",
+                "refuse" => "Ton billet est prêt : touche encore le bouton pour l'envoyer.",
+                "telecharge" => $"Ton billet a été téléchargé : envoie-le à {Voyage.Compagnie} sur WhatsApp.",
+                _ => null,
+            };
+        }
+        catch (JSException)
+        {
+            envoiPret = false;
+            messageEnvoi = "Oups, le billet n'a pas pu être préparé. Vérifie ta connexion et réessaie.";
+        }
+        finally
+        {
+            envoiEnCours = false;
+        }
+    }
+
+    // --- Sauvegarde --------------------------------------------------------
+
+    private async Task Recommencer()
+    {
+        await Effacer();
+        p = new();
+        confirmerRaz = envoiPret = false;
+        messageEnvoi = null;
+        recompense = null;
+        ouverte = null;
+    }
+
+    // Le stockage local peut être indisponible (navigation privée) : le jeu marche quand même.
+    private Task Sauver() => Js("localStorage.setItem", Cle, JsonSerializer.Serialize(p, ProgressionJson.Default.Progression));
+
+    private Task Effacer() => Js("localStorage.removeItem", Cle);
+
+    private async Task<Progression?> Lire()
+    {
+        try
+        {
+            var json = await JS.InvokeAsync<string?>("localStorage.getItem", Cle);
+            var lu = json is null ? null : JsonSerializer.Deserialize(json, ProgressionJson.Default.Progression);
+            if (lu is not null && lu.IndicesSalles.Count < NbEtapes) lu.IndicesSalles = ZeroIndices();
+            return lu;
+        }
+        catch (Exception e) when (e is JSException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    private async Task Js(string fonction, params object?[] args)
+    {
+        try { await JS.InvokeVoidAsync(fonction, args); }
+        catch (JSException) { }
+    }
+}

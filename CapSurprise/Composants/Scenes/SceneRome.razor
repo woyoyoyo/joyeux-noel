@@ -1,0 +1,110 @@
+@* 5. Rome : grille logique des 3 lutins plongeurs, puis la grille du lutin de la carte. *@
+<section class="apparait">
+    <div class="scene scene-fontaine" aria-label="La fontaine de Trevi">
+        <div class="eau" aria-hidden="true"></div>
+        <div class="fontaine-decor">🏛️</div>
+        <div class="pigeon">🐦 <span>…</span></div>
+        <div class="pieces">
+            @for (var i = 0; i < choix.Length; i++)
+            {
+                var k = i;
+                <button class="piece @(Rangee ? "resolue" : "")" disabled="@Rangee" @onclick="() => Tourner(k)"
+                        aria-label="@($"Emplacement {k + 1}")">
+                    @(Rangee ? Scenario.OrdrePieces[k] : choix[k] ?? "?")
+                </button>
+            }
+        </div>
+    </div>
+
+    <div class="carte dialogue">
+        <p class="surtitre">Étape 5 · Rome, fontaine de Trevi</p>
+        <Bulle Emoji="🎅" Nom="Le Père Noël">
+            J'ai fait un vœu… et j'ai lancé le dernier morceau de ton cadeau avec la pièce. Un pigeon me juge depuis dix minutes.
+        </Bulle>
+        <Bulle Emoji="🧝" Nom="Le lutin chef" ADroite="true">
+            Trois lutins ont plongé. Ils ont remonté un coffret à trois pièces : une étoile, un flocon, un biscuit.
+            Mais ils ont tout mélangé en sortant de l'eau. Remets les pièces dans l'ordre, de gauche à droite.
+        </Bulle>
+
+        <ul class="indices-lutins">
+            @foreach (var indice in Scenario.IndicesRome)
+            {
+                <li><span class="il-emoji">@indice.Emoji</span><span><b>@indice.Nom</b> : « @indice.Texte »</span></li>
+            }
+        </ul>
+
+        @if (Rangee)
+        {
+            <p class="valide">✔ ⭐ ❄️ 🍪 : les lutins applaudissent. Gaston aussi, sans savoir pourquoi.</p>
+        }
+        else
+        {
+            <p class="consigne">Touche les emplacements dans la fontaine pour changer de pièce.</p>
+            <button class="bouton plein" disabled="@(choix.Any(c => c is null))" @onclick="Verifier">Vérifier l'ordre</button>
+            @if (message is not null)
+            {
+                <p class="message secoue" @key="essais">@message</p>
+            }
+        }
+    </div>
+
+    @if (Rangee)
+    {
+        <Cadenas Def="Def" IndicesVus="IndicesVus" DemanderIndice="DemanderIndice" Ouvert="Reussi" />
+    }
+    else
+    {
+        <div class="carte">
+            <AideLutin Indices="Def.Indices" Vus="IndicesVus" Demander="DemanderIndice" />
+        </div>
+    }
+</section>
+
+@code {
+    private static readonly CadenasDef Def = new("🪙", "Le coffret repêché",
+        "Trois molettes, une par pièce. Chaque pièce vaut un chiffre : regarde la grille du lutin sur ta carte.",
+        Scenario.OrdrePieces, false, Scenario.CodeRome,
+        [
+            "L'étoile est à gauche. Le biscuit n'est pas au milieu… donc il est à droite.",
+            "Ordre : ⭐ ❄️ 🍪. Sur la grille du lutin de ta carte, chaque symbole a son chiffre.",
+            $"Solution : ⭐ ❄️ 🍪, puis le code {Scenario.CodeRome}",
+        ]);
+
+    private static readonly string[] Rates =
+    [
+        "Les lutins se regardent. Pépin secoue la tête.",
+        "Non. Le pigeon ricane (si, si, ça existe).",
+        "Raté. Gaston a encore de l'eau dans les oreilles, mais même lui sait que c'est faux.",
+    ];
+
+    [Parameter] public IReadOnlyList<int> Resolues { get; set; } = [];
+    [Parameter] public EventCallback<int> PieceResolue { get; set; }
+    [Parameter] public int IndicesVus { get; set; }
+    [Parameter] public EventCallback DemanderIndice { get; set; }
+    [Parameter] public EventCallback Reussi { get; set; }
+
+    private readonly string?[] choix = new string?[Scenario.OrdrePieces.Length];
+    private string? message;
+    private int essais;
+
+    private bool Rangee => Resolues.Contains(Scenario.GrilleRome);
+
+    // Chaque toucher passe à la pièce suivante : ? → ⭐ → ❄️ → 🍪 → ⭐…
+    private void Tourner(int k)
+    {
+        var actuel = choix[k] is { } s ? Array.IndexOf(Scenario.SymbolesPieces, s) : -1;
+        choix[k] = Scenario.SymbolesPieces[(actuel + 1) % Scenario.SymbolesPieces.Length];
+        message = null;
+    }
+
+    private async Task Verifier()
+    {
+        if (choix.SequenceEqual(Scenario.OrdrePieces))
+        {
+            await PieceResolue.InvokeAsync(Scenario.GrilleRome);
+            return;
+        }
+        message = Rates[essais % Rates.Length];
+        essais++;
+    }
+}

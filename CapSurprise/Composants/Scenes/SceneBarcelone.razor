@@ -1,0 +1,107 @@
+@* 6. Barcelone : le traîneau se pose à l'aéroport, puis le carré magique de la Sagrada Família. *@
+@if (phase == 0)
+{
+    <section class="apparait">
+        <div class="scene scene-tarmac" aria-label="Le traîneau atterrit sur la piste de l'aéroport de Barcelone">
+            <div class="avion-gare">✈️</div>
+            <div class="traineau-atterrit"><span class="rennes">🦌🦌🦌</span>🛷</div>
+            <div class="piste"></div>
+        </div>
+        <div class="carte dialogue">
+            <p class="surtitre">Étape 6 · Barcelone</p>
+            <Bulle Emoji="🎅" Nom="Le Père Noël">
+                Je me suis endormi sur la plage. Coup de soleil. En costume rouge, je me fonds dans le décor.
+            </Bulle>
+            <Bulle Emoji="🧝" Nom="Le lutin chef" ADroite="true">
+                ON L'A RETROUVÉ ! Plan A, le quad à 6 roues que vous avez conduit chez Justin : il ne vole pas.
+                Personne n'est surpris. Plan B : le traîneau. On aurait dû commencer par là.
+            </Bulle>
+            <Bulle Emoji="🗼" Nom="Tour de contrôle BCN">
+                Traîneau Rouge 01, autorisé à atterrir piste 2. Attention, des RENNES sur le tarmac.
+            </Bulle>
+            <Bulle Emoji="🎅" Nom="Le Père Noël" ADroite="true">
+                J'ai recollé ton cadeau avec du scotch de lutin. Il t'attend au guichet Yoyo Airline… cadenassé par Gaudí.
+            </Bulle>
+            <button class="bouton plein" @onclick="() => phase = 1">Courir au guichet Yoyo Airline</button>
+        </div>
+    </section>
+}
+else
+{
+    <section class="apparait">
+        <div class="carte dialogue guichet">
+            <p class="surtitre">Guichet Yoyo Airline</p>
+            <Bulle Emoji="💁‍♀️" Nom="L'hôtesse">
+                Une enveloppe à votre nom, oui. Elle est scellée avec le carré magique de la Sagrada Família :
+                chaque ligne, chaque colonne et chaque diagonale font <strong>33</strong>. Il manque deux cases.
+            </Bulle>
+
+            <div class="carre" role="grid" aria-label="Carré magique">
+                @for (var l = 0; l < 4; l++)
+                {
+                    @for (var c = 0; c < 4; c++)
+                    {
+                        var index = Array.IndexOf(Scenario.CasesCachees, (l, c));
+                        @if (index >= 0)
+                        {
+                            var k = index;
+                            <input class="case-vide" inputmode="numeric" maxlength="2" aria-label="Case manquante"
+                                   value="@saisies[k]" @oninput="e => saisies[k] = e.Value?.ToString() ?? string.Empty" />
+                        }
+                        else
+                        {
+                            <div class="case-pleine">@Scenario.CarreMagique[l][c]</div>
+                        }
+                    }
+                }
+            </div>
+
+            <button class="bouton plein" @onclick="Valider">Ouvrir l'enveloppe</button>
+            @if (message is not null)
+            {
+                <p class="message secoue" @key="essais">@message</p>
+            }
+            <AideLutin Indices="Indices" Vus="IndicesVus" Demander="DemanderIndice" />
+        </div>
+    </section>
+}
+
+@code {
+    private static readonly string[] Indices =
+    [
+        "Additionne une ligne complète : tu trouveras toujours 33.",
+        "Il manque une seule case dans la 1re ligne et dans la 4e : 33 moins le reste de la ligne.",
+        $"Solution : {Scenario.SolutionCarre}",
+    ];
+
+    private static readonly string[] Rates =
+    [
+        "Le sceau résiste. Gaudí fronce les sourcils.",
+        "Pas 33 partout… L'hôtesse sourit poliment.",
+        "Raté. Le Père Noël fait les cent pas sur le tarmac.",
+    ];
+
+    [Parameter] public int IndicesVus { get; set; }
+    [Parameter] public EventCallback DemanderIndice { get; set; }
+    [Parameter] public EventCallback Reussi { get; set; }
+
+    private int phase;
+    private readonly string[] saisies = new string[Scenario.CasesCachees.Length];
+    private string? message;
+    private int essais;
+
+    private async Task Valider()
+    {
+        var correct = Scenario.CasesCachees
+            .Select((c, k) => int.TryParse(saisies[k], out var v) && v == Scenario.CarreMagique[c.Ligne][c.Colonne])
+            .All(ok => ok);
+
+        if (correct)
+        {
+            await Reussi.InvokeAsync();
+            return;
+        }
+        message = Rates[essais % Rates.Length];
+        essais++;
+    }
+}

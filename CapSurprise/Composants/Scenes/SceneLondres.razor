@@ -1,0 +1,42 @@
+@* 2. Londres sous la pluie : le sac cadenassé, l'heure de la carte moins une heure. *@
+<section class="apparait">
+    <div class="scene scene-pluie" aria-label="Une rue de Londres sous la pluie">
+        <div class="pluie" aria-hidden="true"></div>
+        <div class="big-ben">🕰️</div>
+        <div class="pere-noel-trempe">🎅☂️</div>
+        <div class="bus">🚌</div>
+        <div class="file">🧍🧍‍♀️🧍🧍‍♂️ ☕</div>
+    </div>
+
+    <div class="carte dialogue">
+        <p class="surtitre">Étape 2 · Londres, sous la pluie</p>
+        <Bulle Emoji="🎅" Nom="Le Père Noël">
+            Je suis trempé. Je fais la queue pour un thé depuis quarante minutes. Mon plan de Londres est à l'envers —
+            je l'ai tenu comme @Voyage.Prenom. Et un lutin trop zélé a cadenassé mon sac !
+        </Bulle>
+        <Bulle Emoji="🎅" Nom="Le Père Noël">
+            Moi qui rêvais d'un verre tranquille, comme vous deux à l'Elevens… Ici, les pubs ferment à 23 h. Scandale.
+        </Bulle>
+        <Bulle Emoji="🎅" Nom="Le Père Noël">
+            Le code, c'est l'heure exacte de ma chute. Je l'ai notée sur ta carte… mais ma montre est restée à l'heure
+            de Paris. Et à Londres, il est une heure de moins qu'à Paris. Le décalage horaire, je déteste.
+        </Bulle>
+    </div>
+
+    <Cadenas Def="Def" IndicesVus="IndicesVus" DemanderIndice="DemanderIndice" Ouvert="Reussi" />
+</section>
+
+@code {
+    private static readonly CadenasDef Def = new("🎒", "Le sac du Père Noël",
+        "1) Lis l'heure sur l'horloge de ta carte. 2) Enlève 1 heure (Londres est en retard sur Paris). 3) Tape-la en 4 chiffres. Exemple : si la carte disait 15 h 40, le code serait 1 4 4 0.",
+        ["heure", "heure", "min", "min"], false, Scenario.CodeLondres,
+        [
+            "L'horloge de ta carte est à l'heure de Paris. Le Père Noël, lui, est à Londres.",
+            "À Londres, il est une heure de moins qu'à Paris.",
+            $"Solution : {Scenario.CodeLondres}",
+        ]);
+
+    [Parameter] public int IndicesVus { get; set; }
+    [Parameter] public EventCallback DemanderIndice { get; set; }
+    [Parameter] public EventCallback Reussi { get; set; }
+}

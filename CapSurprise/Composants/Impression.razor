@@ -1,0 +1,122 @@
+@using System.Text.RegularExpressions
+@inject NavigationManager Nav
+
+<main class="page impression">
+    <section class="consignes">
+        <h1>Carte de Noël à imprimer</h1>
+        <p>Le QR code ouvre : <code>@adresse</code></p>
+        @if (adresse.Contains("localhost") || adresse.Contains("127.0.0.1"))
+        {
+            <p class="alerte">⚠ Cette adresse ne marchera pas sur son téléphone : ouvre cette page depuis le site en ligne.</p>
+        }
+        @if (!LettresDoreesOk)
+        {
+            <p class="alerte">⚠ Les lettres dorées du message forment « @LettresDorees » au lieu de « @Voyage.MotDore ».
+                Corrige les crochets de <code>Voyage.MessageCarte</code>.</p>
+        }
+        <p><strong>Solutions</strong> (pour toi) :</p>
+        <ol class="solutions">
+            <li>GPS : <code>@Scenario.MessageGps</code> → <code>@Scenario.VilleGps</code></li>
+            <li>Londres : <code>@Scenario.CodeLondres</code> (heure de la carte − 1 h)</li>
+            <li>Heathrow : l'Instant · 22/08 · Energylandia, puis <code>@Voyage.MotDore</code> + date du mariage → vol YY 2208 pour Porto</li>
+            <li>Porto : <code>@Scenario.CodePorto</code> (sino, árvore, doce, meia)</li>
+            <li>Rome : <code>@Scenario.CodeRome</code> (ordre ⭐ ❄️ 🍪, puis la grille du lutin)</li>
+            <li>Barcelone : <code>@Scenario.SolutionCarre</code></li>
+        </ol>
+        <p>Avant de lui offrir : teste le QR code, puis « Recommencer » en bas du jeu pour effacer ta partie.</p>
+        <p>Imprime avec Ctrl+P (cocher « Graphiques d'arrière-plan »), puis découpe le long du cadre.</p>
+    </section>
+
+    <article class="carte-noel">
+        <div class="cn-frise">@string.Concat(frise.Take(frise.Count / 2))</div>
+
+        <p class="cn-pour">Pour @Voyage.Prenom</p>
+        <h1>Joyeux Noël</h1>
+        <p class="cn-message">
+            @foreach (var (texte, dore) in morceaux)
+            {
+                @if (dore)
+                {
+                    <span class="dore">@texte</span>
+                }
+                else
+                {
+                    @texte
+                }
+            }
+        </p>
+
+        <div class="cn-bas">
+            @* Horloge de l'étape de Londres : à l'heure de Paris. *@
+            <div class="cn-horloge-bloc">
+                <svg class="cn-horloge" viewBox="-50 -50 100 100" aria-label="Horloge">
+                    <circle r="46" fill="#fbefe0" stroke="#d9a441" stroke-width="3" />
+                    @for (var h = 0; h < 12; h++)
+                    {
+                        var a = h * Math.PI / 6;
+                        var longueur = h % 3 == 0 ? 9 : 5;
+                        <line x1="@F(Math.Sin(a) * 40)" y1="@F(-Math.Cos(a) * 40)" x2="@F(Math.Sin(a) * (40 - longueur))" y2="@F(-Math.Cos(a) * (40 - longueur))"
+                              stroke="#7a1f2b" stroke-width="@(h % 3 == 0 ? 3 : 1.5)" stroke-linecap="round" />
+                    }
+                    <line x1="0" y1="0" x2="@F(Math.Sin(AngleHeure) * 22)" y2="@F(-Math.Cos(AngleHeure) * 22)" stroke="#2b2a33" stroke-width="5" stroke-linecap="round" />
+                    <line x1="0" y1="0" x2="@F(Math.Sin(AngleMinute) * 33)" y2="@F(-Math.Cos(AngleMinute) * 33)" stroke="#2b2a33" stroke-width="3" stroke-linecap="round" />
+                    <circle r="3.5" fill="#7a1f2b" />
+                </svg>
+                <span class="cn-legende">Heure de Paris</span>
+            </div>
+
+            <div class="cn-grille">
+                <div class="cn-grille-titre">Grille du lutin</div>
+                <div class="cn-cases">
+                    @foreach (var (symbole, chiffre) in Voyage.GrilleDuLutin)
+                    {
+                        <div><span>@symbole</span><b>@chiffre</b></div>
+                    }
+                </div>
+            </div>
+
+            <div class="cn-qr">
+                <QrCode Texte="@adresse" />
+                <p class="cn-scan">Scanne-moi… vite !</p>
+            </div>
+        </div>
+
+        <p class="cn-signature">@Voyage.Signature</p>
+        <div class="cn-frise">@string.Concat(frise.Skip(frise.Count / 2))</div>
+    </article>
+</main>
+
+@code {
+    private string adresse = "";
+    private List<string> frise = [];
+    private List<(string Texte, bool Dore)> morceaux = [];
+
+    private static string LettresDorees =>
+        string.Concat(Regex.Matches(Voyage.MessageCarte, @"\[(.)\]").Select(m => m.Groups[1].Value)).ToUpperInvariant();
+
+    private static bool LettresDoreesOk => Reponse.EstCorrecte(LettresDorees, [Voyage.MotDore]);
+
+    private static double AngleHeure => (Voyage.HeureCarte % 12 + Voyage.MinuteCarte / 60.0) * Math.PI / 6;
+    private static double AngleMinute => Voyage.MinuteCarte * Math.PI / 30;
+
+    private static string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    protected override void OnInitialized()
+    {
+        // Le QR code mène à l'adresse du site lui-même, quelle qu'elle soit.
+        adresse = Nav.BaseUri;
+
+        // Symboles de la frise, mélangés toujours de la même façon (carte stable d'une impression à l'autre).
+        var hasard = new Random(2208);
+        frise = Voyage.FriseCarte
+            .SelectMany(f => Enumerable.Repeat(f.Symbole, f.Nombre))
+            .OrderBy(_ => hasard.Next())
+            .ToList();
+
+        // « ton [c]adeau » → « ton », « c » doré, « adeau ».
+        morceaux = Regex.Split(Voyage.MessageCarte, @"(\[.\])")
+            .Where(s => s.Length > 0)
+            .Select(s => s.StartsWith('[') ? (s[1..^1], true) : (s, false))
+            .ToList();
+    }
+}

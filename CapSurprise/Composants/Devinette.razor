@@ -1,0 +1,53 @@
+<section class="carte apparait">
+    <p class="surtitre">@Titre</p>
+    <p class="enigme">@Etape.Enigme</p>
+    <form @onsubmit="Valider" class="saisie">
+        <input @bind="saisie" @bind:event="oninput" placeholder="Ta réponse…" enterkeyhint="done"
+               autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Ta réponse" />
+        <button class="bouton" type="submit" disabled="@string.IsNullOrWhiteSpace(saisie)">OK</button>
+    </form>
+    @if (message is not null)
+    {
+        <p class="message secoue" @key="essais">@message</p>
+    }
+    @if (aideVisible)
+    {
+        <p class="aide">💡 @Etape.CoupDePouce</p>
+    }
+    else if (essais > 0)
+    {
+        <button class="lien" @onclick="() => aideVisible = true">Un petit coup de pouce ?</button>
+    }
+</section>
+
+@code {
+    private static readonly string[] Rates =
+    [
+        "Pas tout à fait…",
+        "Non, mais j'aime ta façon de penser.",
+        "Essaie encore, mon cœur.",
+        "Tu chauffes ? Peut-être pas.",
+        "Presque ! Enfin… non.",
+    ];
+
+    [Parameter, EditorRequired] public Etape Etape { get; set; } = default!;
+    [Parameter] public string Titre { get; set; } = "";
+    [Parameter] public EventCallback Resolue { get; set; }
+
+    private string saisie = "";
+    private string? message;
+    private int essais;
+    private bool aideVisible;
+
+    private async Task Valider()
+    {
+        if (Reponse.EstCorrecte(saisie, Etape.Reponses))
+        {
+            await Resolue.InvokeAsync();
+            return;
+        }
+
+        message = Rates[essais % Rates.Length];
+        essais++;
+    }
+}

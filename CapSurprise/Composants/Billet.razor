@@ -1,0 +1,127 @@
+@* Billet ouvert : les villes proposées, elle coche sa préférée et choisit une période.
+   Interactif = false : version figée, photographiée pour le PDF. *@
+
+<article class="billet" id="@Id" aria-label="Carte d'embarquement">
+    <div class="billet-corps">
+        <div class="billet-bandeau">
+            <span>✈ @Voyage.Compagnie</span>
+            <span>BOARDING PASS</span>
+        </div>
+
+        <div class="trajet">
+            <div>
+                <div class="code">@Voyage.CodeDepart</div>
+                <div class="ville">@Voyage.VilleDepart</div>
+            </div>
+            <div class="avion">✈</div>
+            <div class="arrivee">
+                <div class="code">@(choisie?.CodeAeroport ?? "???")</div>
+                <div class="ville">@(choisie?.Nom ?? "Au choix")</div>
+            </div>
+        </div>
+
+        <div class="destinations">
+            <div class="etiquette">Destination au choix @(Interactif ? "· coche ta préférée" : "")</div>
+            @foreach (var d in Destinations.Proposees)
+            {
+                var coche = Choix == d.Id;
+                @if (Interactif)
+                {
+                    <button type="button" class="option @(coche ? "coche" : "")" aria-pressed="@coche"
+                            @onclick="() => ChoixChanged.InvokeAsync(d.Id)">
+                        <span class="case">@(coche ? "✓" : "")</span>
+                        <span class="nom">@d.Nom.ToUpperInvariant()</span>
+                        <span class="code-ville">@d.CodeAeroport</span>
+                    </button>
+                }
+                else
+                {
+                    <div class="option @(coche ? "coche" : "")">
+                        <span class="case">@(coche ? "✓" : "")</span>
+                        <span class="nom">@d.Nom.ToUpperInvariant()</span>
+                        <span class="code-ville">@d.CodeAeroport</span>
+                    </div>
+                }
+            }
+        </div>
+
+        <dl class="champs">
+            <div class="large"><dt>Passagers</dt><dd>@Voyage.Passagers</dd></div>
+            <div><dt>Vol</dt><dd>@Voyage.NumeroVol</dd></div>
+            <div class="double"><dt>Durée</dt><dd>@Voyage.Duree</dd></div>
+            <div class="large">
+                <dt>Dates approximatives</dt>
+                <dd>
+                    @if (Interactif)
+                    {
+                        <div class="dates">
+                            <select value="@Mois" @onchange="e => MoisChanged.InvokeAsync(e.Value as string)" aria-label="Mois">
+                                <option value="">Mois ?</option>
+                                @foreach (var (cle, libelle) in Calendrier.Mois)
+                                {
+                                    <option value="@cle">@libelle</option>
+                                }
+                            </select>
+                            <select value="@(Moment ?? "")" @onchange="e => MomentChanged.InvokeAsync(e.Value as string)"
+                                    aria-label="Moment du mois" disabled="@string.IsNullOrEmpty(Mois)">
+                                @foreach (var (cle, libelle) in Calendrier.Moments)
+                                {
+                                    <option value="@cle">@libelle</option>
+                                }
+                            </select>
+                        </div>
+                    }
+                    else
+                    {
+                        @Calendrier.Texte(Mois, Moment)
+                    }
+                </dd>
+            </div>
+            <div><dt>Porte</dt><dd>@Voyage.Porte</dd></div>
+            <div class="double"><dt>Siège</dt><dd>@Voyage.Siege</dd></div>
+            <div class="large"><dt>Classe</dt><dd>@Voyage.Classe</dd></div>
+            @if (TempsMission is { } secondes)
+            {
+                <div class="large"><dt>Mission Père Noël</dt><dd>ACCOMPLIE EN @(secondes / 60):@((secondes % 60).ToString("00"))</dd></div>
+            }
+        </dl>
+
+        @if (choisie is not null)
+        {
+            <p class="clin">« @choisie.Clin »</p>
+        }
+    </div>
+
+    <div class="billet-talon">
+        <div class="talon-trajet">@Voyage.CodeDepart → @(choisie?.CodeAeroport ?? "???")</div>
+        <dl>
+            <div><dt>Vol</dt><dd>@Voyage.NumeroVol</dd></div>
+            <div><dt>Siège</dt><dd>♥ ♥</dd></div>
+        </dl>
+        @* Barres en éléments réels (et non en dégradé CSS) pour qu'elles sortent sur le PDF. *@
+        <div class="code-barre" aria-hidden="true">
+            @foreach (var largeur in Barres)
+            {
+                <i style="flex-grow:@largeur"></i>
+            }
+        </div>
+    </div>
+    <p class="conditions">@Voyage.Conditions</p>
+</article>
+
+@code {
+    private static readonly int[] Barres =
+        [2, 1, 3, 1, 1, 2, 4, 1, 2, 1, 1, 3, 2, 1, 1, 2, 3, 1, 2, 2, 1, 4, 1, 1, 2, 1, 3, 1, 2, 1, 1, 2, 3, 2, 1, 1, 2, 1, 4, 1, 2, 1, 3, 1, 1, 2];
+
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public bool Interactif { get; set; }
+    [Parameter] public int? TempsMission { get; set; }
+    [Parameter] public DestinationId? Choix { get; set; }
+    [Parameter] public EventCallback<DestinationId> ChoixChanged { get; set; }
+    [Parameter] public string? Mois { get; set; }
+    [Parameter] public EventCallback<string?> MoisChanged { get; set; }
+    [Parameter] public string? Moment { get; set; }
+    [Parameter] public EventCallback<string?> MomentChanged { get; set; }
+
+    private Destination? choisie => Choix is { } id ? Destinations.Get(id) : null;
+}

@@ -1,0 +1,110 @@
+@* 1. La boîte noire : message en « langage lutin » (une lettre d'avance). Elle touche chaque lettre pour la traduire. *@
+<section class="apparait">
+    <div class="scene scene-radar">
+        <div class="radar" aria-hidden="true"><div class="balayage"></div><div class="point"></div></div>
+        <div class="ecran-gps">
+            <div class="gps-titre">BOÎTE NOIRE · TRAÎNEAU RT-01 · CHUTE DÉTECTÉE</div>
+            <div class="gps-ligne">Dernière position : <span class="clignote">@(Traduit ? Scenario.VilleGps : "INCONNUE")</span></div>
+            <div class="gps-ligne">Dernier message du Père Noël :</div>
+            <div class="gps-message">▸ @Scenario.MessageGps</div>
+            <div class="gps-note">Note interne : ne jamais confier la navigation à @Voyage.Prenom. Même le GPS est d'accord.</div>
+        </div>
+    </div>
+
+    <div class="carte dialogue">
+        <p class="surtitre">Étape 1 · Où est-il tombé ?</p>
+        <Bulle Emoji="🧝" Nom="Le lutin chef">
+            On a retrouvé la boîte noire du traîneau. Son dernier message est écrit en langage lutin :
+            ta carte de Noël explique comment le lire (tout à la fin du message).
+        </Bulle>
+        <Bulle Emoji="🧝‍♀️" Nom="La lutine stagiaire" ADroite="true">
+            Les lutins écrivent avec une lettre d'avance. Pour traduire, on recule d'une lettre : <strong>P</strong> devient <strong>O</strong>.
+            Touche chaque lettre, et choisis la bonne !
+        </Bulle>
+
+        <div class="decodeur">
+            @for (var i = 0; i < Scenario.MessageGps.Length; i++)
+            {
+                var k = i;
+                var codee = Scenario.MessageGps[k];
+                <div class="decode-case @(trouvees[k] ? "ok" : "")">
+                    <span class="decode-code">@codee</span>
+                    <span class="decode-fleche">↓</span>
+                    @if (trouvees[k])
+                    {
+                        <span class="decode-lettre">@Scenario.VilleGps[k]</span>
+                    }
+                    else
+                    {
+                        <button class="decode-choix" @onclick="() => ouverte = k">?</button>
+                    }
+                </div>
+            }
+        </div>
+
+        @if (ouverte is { } o && !trouvees[o])
+        {
+            var codee = Scenario.MessageGps[o];
+            <div class="decode-options apparait" @key="o">
+                <p class="consigne">« @codee », c'est quelle lettre ?</p>
+                @foreach (var proposition in Propositions(codee))
+                {
+                    <button class="bouton" @onclick="() => Choisir(o, proposition)">@proposition</button>
+                }
+            </div>
+        }
+
+        @if (message is not null)
+        {
+            <p class="message secoue" @key="essais">@message</p>
+        }
+
+        @if (Traduit)
+        {
+            <p class="valide">✔ @Scenario.VilleGps ! Le Père Noël est tombé à Londres.</p>
+            <button class="bouton plein" @onclick="Reussi">Envoyer les lutins à Londres</button>
+        }
+        <AideLutin Indices="Indices" Vus="IndicesVus" Demander="DemanderIndice" />
+    </div>
+</section>
+
+@code {
+    private static readonly string[] Indices =
+    [
+        "Pour chaque lettre, choisis celle qui vient juste AVANT dans l'alphabet : M → L.",
+        $"Solution : {Scenario.VilleGps}",
+    ];
+
+    [Parameter] public int IndicesVus { get; set; }
+    [Parameter] public EventCallback DemanderIndice { get; set; }
+    [Parameter] public EventCallback Reussi { get; set; }
+
+    private readonly bool[] trouvees = new bool[Scenario.MessageGps.Length];
+    private int? ouverte = 0;
+    private string? message;
+    private int essais;
+
+    private bool Traduit => trouvees.All(t => t);
+
+    // La bonne lettre (une avant), la lettre elle-même et celle d'après : un piège pour qui avance au lieu de reculer.
+    private static char[] Propositions(char c) =>
+        new[] { Decaler(c, 1), Decaler(c, -1), c }.OrderBy(x => x).ToArray();
+
+    private static char Decaler(char c, int n) => (char)('A' + ((c - 'A' + n + 26) % 26));
+
+    private void Choisir(int k, char proposition)
+    {
+        if (proposition == Scenario.VilleGps[k])
+        {
+            trouvees[k] = true;
+            message = null;
+            var suivante = Array.FindIndex(trouvees, t => !t);
+            ouverte = suivante >= 0 ? suivante : null;
+            return;
+        }
+        message = proposition == Scenario.MessageGps[k]
+            ? "C'est la même lettre ! Il faut la traduire."
+            : "Non, ça c'est la lettre d'après. On recule, pas on avance !";
+        essais++;
+    }
+}

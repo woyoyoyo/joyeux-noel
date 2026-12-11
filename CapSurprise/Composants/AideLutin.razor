@@ -1,0 +1,17 @@
+@* Indices payants du lutin : chacun coûte du temps au chrono. *@
+@for (var k = 0; k < Math.Min(Vus, Indices.Length); k++)
+{
+    <p class="aide">🧝 @Indices[k]</p>
+}
+@if (Vus < Indices.Length)
+{
+    <button class="lien" @onclick="Demander">
+        Demander un indice au lutin (−@((int)Voyage.PenaliteIndice.TotalMinutes) min)
+    </button>
+}
+
+@code {
+    [Parameter, EditorRequired] public string[] Indices { get; set; } = [];
+    [Parameter] public int Vus { get; set; }
+    [Parameter] public EventCallback Demander { get; set; }
+}

@@ -1,0 +1,16 @@
+<div class="neige" aria-hidden="true">
+    @foreach (var flocon in flocons)
+    {
+        <i style="@flocon">❄</i>
+    }
+</div>
+
+@code {
+    private readonly string[] flocons = Enumerable.Range(0, 24).Select(_ =>
+    {
+        var r = Random.Shared;
+        return string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"left:{r.Next(0, 100)}%;font-size:{8 + r.Next(0, 12)}px;" +
+            $"animation-delay:-{r.NextDouble() * 12:0.0}s;animation-duration:{8 + r.NextDouble() * 8:0.0}s;");
+    }).ToArray();
+}

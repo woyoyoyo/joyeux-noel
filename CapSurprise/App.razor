@@ -1,0 +1,11 @@
+@inject NavigationManager Nav
+
+@* ?imprimer : page cachée pour imprimer le billet mystère. *@
+@if (new Uri(Nav.Uri).Query.Contains("imprimer", StringComparison.OrdinalIgnoreCase))
+{
+    <Impression />
+}
+else
+{
+    <Jeu />
+}

@@ -1,0 +1,38 @@
+@* 4. Porto : la consigne, molettes en portugais, frise de la carte. *@
+<section class="apparait">
+    <div class="scene scene-azulejos" aria-label="Un mur d'azulejos à Porto">
+        <div class="porto-decor">
+            <span class="maisons">🏠🏡🏠🏘️</span>
+            <span class="pont">🌉</span>
+            <span class="pere-noel">🎅🍷</span>
+        </div>
+    </div>
+
+    <div class="carte dialogue">
+        <p class="surtitre">Étape 4 · Porto, au bord du Douro</p>
+        <Bulle Emoji="🎅" Nom="Le Père Noël">
+            Ici, j'ai goûté un <em>petit</em> verre de porto. Puis un autre. Puis un pastel de nata, pour éponger. Les lutins disent que je trinque « comme à l'Elevens ».
+        </Bulle>
+        <Bulle Emoji="🎅" Nom="Le Père Noël">
+            Résultat : j'ai oublié le code de la consigne… et je ne parle plus que portugais.
+            Les molettes aussi, d'ailleurs. <em>Obrigado</em> pour ta patience.
+        </Bulle>
+    </div>
+
+    <Cadenas Def="Def" IndicesVus="IndicesVus" DemanderIndice="DemanderIndice" Ouvert="Reussi" />
+</section>
+
+@code {
+    private static readonly CadenasDef Def = new("🧳", "Consigne n° 24",
+        "Chaque molette porte un mot portugais : c'est une décoration de Noël. Mets sur chaque molette le nombre de fois que cette décoration apparaît sur ta carte.",
+        Voyage.FriseCarte.Select(f => $"{f.Symbole}\n{f.Portugais}").ToArray(), false, Scenario.CodePorto,
+        [
+            "Traduis les mots des molettes : ce sont des décorations de Noël… qui sont aussi sur ta carte.",
+            "sino = cloche, árvore = sapin, doce = bonbon, meia = chaussette. Compte combien il y en a de chaque sur ta carte.",
+            $"Solution : {Scenario.CodePorto}",
+        ]);
+
+    [Parameter] public int IndicesVus { get; set; }
+    [Parameter] public EventCallback DemanderIndice { get; set; }
+    [Parameter] public EventCallback Reussi { get; set; }
+}

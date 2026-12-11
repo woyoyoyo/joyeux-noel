@@ -1,0 +1,15 @@
+bin/
+obj/
+publish/
+.vs/
+.vscode/*
+!.vscode/extensions.json
+*.user
+*.suo
+*.log
+*.code-workspace
+node_modules/
+
+
+# Exports de la carte (contiennent les indices)
+exemple-carte/

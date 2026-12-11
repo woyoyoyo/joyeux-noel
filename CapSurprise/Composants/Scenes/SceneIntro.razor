@@ -1,0 +1,39 @@
+@* Le traîneau rentre au Pôle Nord… sans le Père Noël. *@
+<section class="apparait">
+    <div class="scene scene-nuit" aria-label="Le traîneau rentre au Pôle Nord, le siège est vide">
+        <div class="lune">🌙</div>
+        <div class="traineau-retour">
+            <span class="rennes">🦌🦌🦌</span><span class="siege">🛷<span class="vide">vide !</span></span><span class="paquet-dechire">🎁💥</span>
+        </div>
+        <div class="sol-pole">🎄 🏠 🎄 🧝 🎄</div>
+    </div>
+
+    <div class="carte dialogue">
+        <p class="surtitre">Pôle Nord · 24 décembre, 23 h 58</p>
+        <h2>Le Père Noël s'est cassé la figure !</h2>
+
+        <Bulle Emoji="🧝" Nom="Le lutin chef">
+            Il apportait ton cadeau, le plus important de la tournée. Au-dessus de la Manche, Rudolph regardait
+            son téléphone et a pris le virage trop serré. Le Père Noël est passé par-dessus bord… avec le paquet.
+        </Bulle>
+        <Bulle Emoji="🦌" Nom="Rudolph" ADroite="true">
+            <em>(sifflote en regardant ailleurs)</em>
+        </Bulle>
+        <Bulle Emoji="🧝" Nom="Le lutin chef">
+            Ton cadeau s'est déchiré en <strong>cinq morceaux</strong>, éparpillés dans toute l'Europe.
+            @Voyage.Prenom, il faut retrouver le Père Noël et recoller ton cadeau avant ton réveil.
+            Sinon, le sapin restera vide. Vite !
+        </Bulle>
+
+        <ul class="regles">
+            <li>💌 Garde ta carte de Noël sous la main : elle cache tous les indices.</li>
+            <li>⏱ Tu as @((int)Voyage.DureeMission.TotalMinutes) minutes. Si le temps est écoulé, tout recommence.</li>
+            <li>🧝 Un lutin peut t'aider, mais chaque indice coûte @((int)Voyage.PenaliteIndice.TotalMinutes) minutes.</li>
+        </ul>
+        <button class="bouton plein" @onclick="Lancer">Lancer la mission de sauvetage du cadeau</button>
+    </div>
+</section>
+
+@code {
+    [Parameter] public EventCallback Lancer { get; set; }
+}

@@ -1,0 +1,18 @@
+@* Un personnage qui parle : avatar + bulle de BD. *@
+<div class="bulle-ligne @(ADroite ? "droite" : "")">
+    <div class="avatar" aria-hidden="true">@Emoji</div>
+    <div class="bulle">
+        @if (!string.IsNullOrEmpty(Nom))
+        {
+            <div class="bulle-nom">@Nom</div>
+        }
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Emoji { get; set; } = "🎅";
+    [Parameter] public string? Nom { get; set; }
+    [Parameter] public bool ADroite { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

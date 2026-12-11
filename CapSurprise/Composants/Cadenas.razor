@@ -1,0 +1,85 @@
+<section class="carte cadenas apparait">
+    <div class="grand-emoji">@Def.Emoji</div>
+    <h3>@Def.Nom</h3>
+    <p class="consigne">@Def.Description</p>
+
+    @if (Def.Lettres)
+    {
+        <form @onsubmit="Essayer" class="saisie-lettres">
+            <input class="code-lettres" @bind="saisie" @bind:event="oninput" maxlength="@Def.Solution.Length"
+                   placeholder="@(new string('_', Def.Solution.Length))" enterkeyhint="done"
+                   autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Code en lettres" />
+        </form>
+    }
+    else
+    {
+        <div class="molettes">
+            @for (var i = 0; i < valeurs.Length; i++)
+            {
+                var j = i;
+                <div class="molette">
+                    <span class="symbole @(Def.Etiquettes[j].Length > 2 ? "mot" : "")">@Def.Etiquettes[j]</span>
+                    <button type="button" class="fleche" @onclick="() => Tourner(j, 1)" aria-label="Augmenter">▲</button>
+                    <span class="chiffre">@valeurs[j]</span>
+                    <button type="button" class="fleche" @onclick="() => Tourner(j, -1)" aria-label="Diminuer">▼</button>
+                </div>
+            }
+        </div>
+        <p class="mode-emploi">Touche ▲ ou ▼ pour tourner chaque molette, puis « Ouvrir ».</p>
+        <p class="combinaison">Code composé : <b>@string.Join(" ", valeurs)</b></p>
+    }
+
+    <button class="bouton plein" @onclick="Essayer">Ouvrir</button>
+
+    @if (message is not null)
+    {
+        <p class="message secoue" @key="essais">@message</p>
+    }
+
+    <AideLutin Indices="Def.Indices" Vus="IndicesVus" Demander="DemanderIndice" />
+</section>
+
+@code {
+    private static readonly string[] Rates =
+    [
+        "Clac ! Le cadenas ricane.",
+        "Raté. Un lutin soupire très, très fort.",
+        "Toujours fermé. Même Rudolph aurait trouvé.",
+        "Non. Le Père Noël fait semblant de ne pas avoir vu.",
+        "Le cadenas ne bouge pas. Il est têtu, comme un renne.",
+    ];
+
+    [Parameter, EditorRequired] public CadenasDef Def { get; set; } = default!;
+    [Parameter] public int IndicesVus { get; set; }
+    [Parameter] public EventCallback DemanderIndice { get; set; }
+    [Parameter] public EventCallback Ouvert { get; set; }
+
+    private int[] valeurs = [];
+    private string saisie = "";
+    private string? message;
+    private int essais;
+
+    protected override void OnInitialized() => valeurs = new int[Def.Etiquettes.Length];
+
+    private void Tourner(int i, int sens)
+    {
+        valeurs[i] = (valeurs[i] + sens + 10) % 10;
+        message = null;
+    }
+
+    private async Task Essayer()
+    {
+        var correct = Def.Lettres
+            ? Reponse.EstCorrecte(saisie, [Def.Solution])
+            : string.Concat(valeurs) == Def.Solution;
+
+        if (correct)
+        {
+            await Ouvert.InvokeAsync();
+            return;
+        }
+
+        message = Rates[essais % Rates.Length];
+        essais++;
+    }
+}

@@ -1,0 +1,106 @@
+@* 3. Heathrow : la douane (3 questions perso), puis le tableau : OBRIGADO + date du mariage → YY 2208 Porto. *@
+<section class="apparait">
+    <div class="carte dialogue">
+        <p class="surtitre">Étape 3 · Aéroport de Heathrow, la douane</p>
+        <Bulle Emoji="🎅" Nom="Le Père Noël">
+            La douane a fouillé ma hotte. Ils ont trouvé ton cadeau en morceaux… et ils refusent de me le rendre
+            tant qu'on n'a pas prouvé qu'il est bien pour toi.
+        </Bulle>
+        <div class="etiquette-colis">
+            📦 COLIS SUSPECT<br />
+            Destinataire : <strong>@Voyage.Prenom.ToUpperInvariant()</strong><br />
+            Expéditeur : le Père Noël (dit-il)
+        </div>
+        <Bulle Emoji="👮" Nom="Le douanier" ADroite="true">
+            Ce colis est au nom de @Voyage.Prenom. Si c'est vraiment toi, @Voyage.Prenom, prouve-le :
+            trois questions sur toi et @Voyage.Signature. C'est toi qui réponds, pas le monsieur en rouge.
+        </Bulle>
+
+        @foreach (var i in Enumerable.Range(0, Scenario.Douane.Length).Where(Repondue))
+        {
+            <p class="valide">@Scenario.Douane[i].Emoji @Scenario.Douane[i].Indice</p>
+        }
+    </div>
+
+    @if (QuestionCourante is { } q)
+    {
+        <Devinette @key="q" Etape="Scenario.Douane[q]" Titre="@($"👮 Question {q + 1}/{Scenario.Douane.Length} pour {Voyage.Prenom}")"
+                   Resolue="() => Resolue.InvokeAsync(Scenario.PremiereQuestionDouane + q)" />
+    }
+    else
+    {
+        <div class="carte dialogue apparait">
+            <Bulle Emoji="👮" Nom="Le douanier" ADroite="true">
+                C'est bien toi, @Voyage.Prenom. Félicitations pour le mariage ! Le Père Noël peut embarquer… s'il trouve son vol.
+            </Bulle>
+            <div class="billet-froisse" aria-label="Morceau de billet froissé">
+                <div class="bf-haut">✈ YOYO AIRLINE</div>
+                <div class="bf-vol">VOL <b>YY · · · ·</b></div>
+                <div class="bf-dos">au dos, au stylo : « <em>Le numéro ? Le jour où elle a dit oui. Et dis merci en arrivant.</em> »</div>
+            </div>
+            <Bulle Emoji="🎅" Nom="Le Père Noël">
+                Merci… en quelle langue ? Les lettres qui brillent sur ta carte doivent bien vouloir dire quelque chose.
+            </Bulle>
+        </div>
+
+        <div class="tableau">
+            <div class="tableau-titre"><span>LHR · DÉPARTS</span><span>DEPARTURES</span></div>
+            <div class="tableau-entete"><span>Heure</span><span>Vol</span><span>Destination</span></div>
+            @foreach (var vol in Scenario.Departs)
+            {
+                var refuse = refuses.Contains(vol.Numero);
+                <button class="ligne @(refuse ? "refuse" : "")" disabled="@refuse" @onclick="() => Choisir(vol)">
+                    <span>@vol.Heure</span><span>@vol.Numero</span><span>@vol.Ville.ToUpperInvariant()</span>
+                </button>
+            }
+        </div>
+
+        <div class="carte">
+            <p class="consigne">Touche le vol du Père Noël. Un mauvais vol coûte @((int)Voyage.PenaliteMauvaisVol.TotalMinutes) minute.</p>
+            @if (message is not null)
+            {
+                <p class="message secoue" @key="refuses.Count">❌ @message</p>
+            }
+        </div>
+    }
+
+    <div class="carte">
+        <AideLutin Indices="Indices" Vus="IndicesVus" Demander="DemanderIndice" />
+    </div>
+</section>
+
+@code {
+    private static readonly string[] Indices =
+    [
+        "Les réponses du douanier, c'est toi qui les as : L'Instant, ton mariage, Cracovie… Pour le tableau : les lettres dorées de ta carte forment un mot.",
+        "OBRIGADO, c'est « merci » en portugais : Porto. Le numéro du vol, c'est le jour où tu as dit oui : le jour, puis le mois.",
+        "Solution : l'Instant · 22/08 · Energylandia, puis le vol YY 2208 pour Porto.",
+    ];
+
+    [Parameter] public IReadOnlyList<int> Resolues { get; set; } = [];
+    [Parameter] public EventCallback<int> Resolue { get; set; }
+    [Parameter] public int IndicesVus { get; set; }
+    [Parameter] public EventCallback DemanderIndice { get; set; }
+    [Parameter] public EventCallback Penalite { get; set; }
+    [Parameter] public EventCallback Reussi { get; set; }
+
+    private readonly HashSet<string> refuses = [];
+    private string? message;
+
+    private bool Repondue(int i) => Resolues.Contains(Scenario.PremiereQuestionDouane + i);
+
+    private int? QuestionCourante =>
+        Enumerable.Range(0, Scenario.Douane.Length).Cast<int?>().FirstOrDefault(i => !Repondue(i!.Value));
+
+    private async Task Choisir(VolDepart vol)
+    {
+        if (vol.Bon)
+        {
+            await Reussi.InvokeAsync();
+            return;
+        }
+        refuses.Add(vol.Numero);
+        message = vol.Refus;
+        await Penalite.InvokeAsync();
+    }
+}

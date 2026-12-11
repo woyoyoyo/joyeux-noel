@@ -1,0 +1,440 @@
+/* Pensé d'abord pour un téléphone (360–430 px), tenu à une main. */
+
+:root {
+    --papier: #f7f1e6;
+    --carte: #fffaf2;
+    --encre: #2b2a33;
+    --doux: #6f6a75;
+    --ligne: #e6dccb;
+    --principal: #7a1f2b;   /* Noël : bordeaux */
+    --accent: #c8473d;
+    --or: #d9a441;
+    --vert: #2f5d4a;
+    --serif: Georgia, "Times New Roman", serif;
+    --mono: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", "Courier New", monospace;
+}
+
+/* Une fois le voyage révélé, on passe en bleu « compagnie aérienne ». */
+.theme-voyage { --principal: #1f3a5f; --accent: #e0645a; }
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--papier);
+    color: var(--encre);
+    font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+}
+
+h1, h2, h3 { font-family: var(--serif); font-weight: normal; margin: 0; }
+
+.page {
+    position: relative;
+    max-width: 480px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+}
+
+/* --- Démarrage ---------------------------------------------------------- */
+
+.demarrage { min-height: 90vh; display: grid; place-content: center; text-align: center; color: #7a1f2b; font-family: var(--serif); }
+.demarrage-icone { font-size: 3rem; animation: balance 1.4s ease-in-out infinite; }
+@keyframes balance { 50% { transform: rotate(-10deg) scale(1.08); } }
+.chargement { text-align: center; color: var(--doux); }
+
+/* --- En-tête ------------------------------------------------------------ */
+
+.entete { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 18px; position: relative; z-index: 1; }
+.marque { font-family: var(--mono); letter-spacing: .25em; font-size: .72rem; color: var(--principal); }
+
+.etapes { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.etapes li {
+    min-width: 44px; height: 30px; padding: 0 10px; border-radius: 15px;
+    display: grid; place-items: center;
+    border: 2px dashed var(--ligne); color: var(--doux); background: var(--carte);
+    font-family: var(--mono); font-size: .75rem;
+}
+.etapes li.actuel { border: 2px solid var(--principal); color: var(--principal); font-weight: 700; }
+.etapes li.fait { border: 2px solid var(--principal); background: var(--principal); color: #fff; }
+
+/* --- Cartes ------------------------------------------------------------- */
+
+.carte {
+    position: relative; z-index: 1;
+    background: var(--carte);
+    border: 1px solid var(--ligne);
+    border-radius: 16px;
+    padding: 24px 18px;
+    box-shadow: 0 10px 30px -14px rgba(40, 20, 20, .35);
+    text-align: center;
+}
+.carte + .carte, .carte + .carnet { margin-top: 18px; }
+.apparait { animation: apparait .4s ease-out; }
+@keyframes apparait { from { opacity: 0; transform: translateY(12px); } }
+
+.surtitre { font-family: var(--mono); font-size: .72rem; letter-spacing: .15em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+h2 { font-size: 1.6rem; color: var(--principal); margin-bottom: 12px; line-height: 1.2; }
+
+.enveloppe { border-top: 6px solid var(--principal); padding-top: 40px; margin-top: 28px; }
+.enveloppe h1 { font-size: 2.2rem; color: var(--principal); margin-bottom: 14px; }
+.cachet {
+    position: absolute; top: -28px; left: 50%; transform: translateX(-50%);
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--principal); font-size: 1.6rem;
+    display: grid; place-items: center; box-shadow: 0 4px 12px rgba(122, 31, 43, .4);
+}
+.lettre { font-family: var(--serif); font-size: 1.08rem; text-align: left; margin: 0 0 10px; }
+.revelation .lettre { text-align: center; }
+.signature { font-family: var(--serif); font-style: italic; text-align: right; color: var(--principal); margin: 0 0 22px; }
+
+.enigme { font-family: var(--serif); font-size: 1.2rem; line-height: 1.45; margin: 0 0 20px; }
+.grand-emoji { font-size: 3.6rem; line-height: 1; margin-bottom: 10px; animation: tampon .5s ease-out; }
+@keyframes tampon { from { transform: scale(1.8) rotate(-15deg); opacity: 0; } }
+.indice { font-family: var(--serif); font-size: 1.2rem; margin: 0 0 22px; color: var(--principal); }
+
+/* --- Saisie et boutons (cibles tactiles ≥ 48 px) ------------------------ */
+
+.saisie { display: flex; gap: 8px; }
+.saisie input {
+    flex: 1; min-width: 0; min-height: 52px;
+    font: inherit; font-size: 1.05rem;          /* ≥ 16 px : évite le zoom automatique d'iOS */
+    padding: 10px 14px; border-radius: 12px;
+    border: 2px solid var(--ligne); background: #fff; color: var(--encre);
+}
+.saisie input:focus { outline: none; border-color: var(--principal); }
+
+.bouton {
+    min-height: 52px; padding: 12px 20px;
+    font: inherit; font-weight: 600;
+    border-radius: 12px; border: 0;
+    background: var(--principal); color: #fff; cursor: pointer;
+    transition: transform .1s, opacity .2s;
+    touch-action: manipulation;
+}
+.bouton.plein { width: 100%; }
+.bouton:active { transform: scale(.97); }
+.bouton:disabled { opacity: .4; }
+.bouton.secondaire { background: #fff; color: var(--principal); border: 2px solid var(--principal); }
+.boutons { display: grid; gap: 8px; }
+
+.lien { font: inherit; background: none; border: 0; color: var(--principal); text-decoration: underline; cursor: pointer; padding: 12px 6px; margin-top: 6px; min-height: 44px; }
+.lien.discret { color: var(--doux); font-size: .8rem; margin: 0; }
+
+.message { color: var(--accent); margin: 12px 0 0; font-weight: 600; }
+.secoue { animation: secoue .35s; }
+@keyframes secoue { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.aide { color: var(--doux); font-style: italic; margin: 12px 0 0; }
+
+/* --- Carnet ------------------------------------------------------------- */
+
+.carnet { position: relative; z-index: 1; }
+.carnet h3 { font-size: 1.05rem; color: var(--principal); margin-bottom: 10px; text-align: center; }
+.carnet ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.carnet li {
+    display: flex; gap: 10px; align-items: baseline;
+    background: var(--carte); border-left: 3px solid var(--accent);
+    padding: 10px 12px; border-radius: 0 10px 10px 0; font-size: .95rem;
+}
+
+/* --- Cartes postales (choix de la destination) -------------------------- */
+
+.intro { text-align: center; margin-bottom: 14px; }
+.consigne { color: var(--doux); margin: 0; }
+
+.cartes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.carte-postale {
+    min-height: 96px; padding: 10px;
+    font: inherit; cursor: pointer; touch-action: manipulation;
+    border-radius: 14px; border: 2px solid transparent;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    color: #fff;
+    background:
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, .08) 0 8px, transparent 8px 16px),
+        var(--principal);
+    box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .5);
+    transition: transform .15s;
+}
+.carte-postale:active { transform: scale(.97); }
+.carte-postale.selection { border-color: var(--or); transform: translateY(-2px); }
+.carte-postale.retournee { background: #fff; color: var(--encre); border-color: var(--ligne); animation: retourne .5s ease-out; }
+.carte-postale.retournee.selection { border-color: var(--accent); }
+@keyframes retourne { from { transform: rotateY(90deg); } }
+.cp-dos { font-family: var(--serif); font-size: 2rem; line-height: 1; }
+.cp-num { font-family: var(--mono); font-size: .7rem; letter-spacing: .15em; text-transform: uppercase; opacity: .85; }
+.cp-emoji { font-size: 2rem; line-height: 1.1; }
+.cp-nom { font-family: var(--serif); font-size: 1.15rem; color: var(--principal); }
+
+#detail { scroll-margin-top: 12px; margin-top: 16px; }
+.detail h2 { margin-bottom: 0; }
+.pays { color: var(--doux); margin: 0 0 14px; font-family: var(--mono); font-size: .75rem; letter-spacing: .15em; text-transform: uppercase; }
+.promesses { text-align: left; margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 8px; }
+.promesses li { padding-left: 24px; position: relative; }
+.promesses li::before { content: "✦"; position: absolute; left: 2px; color: var(--or); }
+.question { font-family: var(--serif); font-size: 1.3rem; color: var(--principal); margin: 0 0 12px; }
+
+/* --- Billet final ------------------------------------------------------- */
+
+.final { text-align: center; position: relative; }
+.imprime { font-family: var(--mono); color: var(--principal); animation: clignote 1s infinite; }
+@keyframes clignote { 50% { opacity: .3; } }
+
+.fente { height: 10px; border-radius: 5px; background: var(--principal); margin: 0 4px; position: relative; z-index: 2; box-shadow: inset 0 3px 4px rgba(0, 0, 0, .5); }
+.sortie { overflow: hidden; margin: -5px 10px 0; padding-bottom: 14px; }
+.sortie .billet { transform: translateY(-105%); }
+.sortie.ouverte .billet { transform: none; transition: transform 2.2s cubic-bezier(.2, .7, .2, 1); }
+
+.billet {
+    display: flex; flex-direction: column; text-align: left;
+    background: #fff; color: var(--encre);
+    border-radius: 0 0 14px 14px;
+    box-shadow: 0 14px 30px -12px rgba(31, 58, 95, .45);
+    font-family: var(--mono);
+}
+.billet-corps { padding: 0 0 14px; }
+.billet-bandeau {
+    display: flex; justify-content: space-between; gap: 8px;
+    background: var(--principal); color: #fff;
+    padding: 10px 14px; font-size: .66rem; letter-spacing: .15em;
+}
+.trajet { display: flex; align-items: center; justify-content: space-between; padding: 16px 14px 6px; }
+.trajet .code { font-size: 2.1rem; font-weight: 700; color: var(--principal); line-height: 1; }
+.trajet .arrivee { text-align: right; }
+.trajet .arrivee .code { color: var(--accent); }
+.trajet .ville { font-size: .75rem; text-transform: uppercase; color: var(--doux); letter-spacing: .1em; }
+.trajet .avion { font-size: 1.5rem; color: var(--or); flex: 1; text-align: center; }
+
+.champs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 10px; margin: 8px 14px 0; }
+.champs .large { grid-column: span 3; }
+.champs .double { grid-column: span 2; }
+.billet dt { font-size: .6rem; text-transform: uppercase; letter-spacing: .12em; color: var(--doux); }
+.billet dd { margin: 0; font-weight: 700; font-size: .85rem; }
+.clin { margin: 14px 14px 0; font-family: var(--serif); font-style: italic; color: var(--accent); }
+
+.billet-talon {
+    position: relative;
+    border-top: 2px dashed var(--ligne);
+    padding: 14px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+}
+.billet-talon::before, .billet-talon::after {
+    content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--papier);
+}
+.billet-talon::before { left: -10px; }
+.billet-talon::after { right: -10px; }
+.talon-trajet { font-weight: 700; color: var(--principal); font-size: .85rem; }
+.billet-talon dl { margin: 0; display: flex; gap: 16px; }
+.code-barre {
+    width: 100%; height: 40px;
+    background: repeating-linear-gradient(90deg,
+        var(--encre) 0 2px, transparent 2px 4px, var(--encre) 4px 5px, transparent 5px 8px,
+        var(--encre) 8px 11px, transparent 11px 12px, var(--encre) 12px 13px, transparent 13px 16px);
+}
+.conditions { font-size: .72rem; color: var(--doux); margin: 10px 4px 0; text-align: left; }
+
+.fin { font-family: var(--serif); font-size: 1.2rem; color: var(--principal); margin-top: 18px; }
+.fin p { margin: 0; }
+.fin .signature { text-align: center; margin: 6px 0 20px; }
+.fin .bouton { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 1rem; }
+.apparait-tard { opacity: 0; animation: apparait .6s ease-out 2s forwards; }
+
+.pied { margin-top: 36px; text-align: center; font-size: .85rem; color: var(--doux); position: relative; z-index: 1; }
+
+/* --- Neige et confettis ------------------------------------------------- */
+
+.neige { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.neige i { position: absolute; top: -20px; color: #c9b9a6; font-style: normal; animation: neige linear infinite; }
+@keyframes neige { to { transform: translate(30px, 105vh); } }
+
+.confettis { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
+.confettis i {
+    position: absolute; top: -20px; width: 8px; height: 14px; border-radius: 2px; opacity: 0;
+    animation: tombe linear forwards;
+}
+@keyframes tombe {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+    100% { opacity: .9; transform: translate(var(--derive), 110vh) rotate(var(--tour)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .apparait-tard { opacity: 1; }
+    .confettis, .neige { display: none; }
+}
+
+/* --- Carte de Noël à imprimer ------------------------------------------- */
+
+.impression { max-width: 640px; }
+.consignes { margin-bottom: 24px; font-size: .9rem; }
+.consignes h1 { color: var(--principal); font-size: 1.5rem; margin-bottom: 8px; }
+.consignes p { margin: 6px 0; }
+.consignes code { background: var(--carte); padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+.alerte { color: #a33b32; font-weight: 600; }
+
+.carte-noel {
+    width: 105mm; min-height: 148mm; margin: 0 auto; padding: 10mm 8mm;
+    background: #7a1f2b; color: #fbefe0;
+    border: 3mm solid #fbefe0; outline: 1px solid #d9a441; outline-offset: -5mm;
+    text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3mm;
+    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .4);
+}
+.cn-deco { color: #d9a441; letter-spacing: .5em; }
+.cn-pour { font-family: var(--mono); letter-spacing: .2em; text-transform: uppercase; font-size: .7rem; margin: 0; }
+.carte-noel h1 { font-size: 2.2rem; color: #fff; }
+.cn-texte { font-family: var(--serif); font-style: italic; font-size: 1.05rem; margin: 0 0 2mm; }
+.carte-noel .qr { width: 38mm; height: 38mm; padding: 2mm; background: #fff; border-radius: 3mm; }
+.cn-scan { font-family: var(--mono); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; margin: 0; color: #d9a441; }
+.cn-signature { font-family: var(--serif); font-style: italic; margin: 0; }
+
+@media print {
+    @page { size: A4 portrait; margin: 15mm; }
+    html, body { background: #fff; }
+    .consignes { display: none; }
+    .impression { max-width: none; padding: 0; min-height: 0; }
+    .carte-noel { box-shadow: none; }
+    .carte-noel, .carte-noel * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* --- Erreur Blazor ------------------------------------------------------ */
+
+#blazor-error-ui {
+    display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000;
+    background: #fff3cd; padding: 12px 16px; box-shadow: 0 -1px 4px rgba(0, 0, 0, .2);
+}
+#blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: 16px; top: 10px; }
+
+.cn-indices { list-style: none; margin: 0 0 2mm; padding: 0; font-family: var(--mono); font-size: .78rem; letter-spacing: .06em; line-height: 1.7; }
+.cn-indices li::before { content: "✦ "; color: #d9a441; }
+
+/* --- Billet ouvert : choix de la ville et des dates --------------------- */
+
+.vers-billet { margin-top: 14px; }
+
+.destinations { margin: 6px 14px 4px; display: grid; gap: 6px; }
+.destinations .etiquette, .billet .etiquette { font-size: .6rem; text-transform: uppercase; letter-spacing: .12em; color: var(--doux); }
+.option {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; min-height: 46px; padding: 8px 10px;
+    font: inherit; font-family: var(--mono); color: var(--encre); text-align: left;
+    background: #fff; border: 2px solid var(--ligne); border-radius: 10px;
+    touch-action: manipulation;
+}
+button.option { cursor: pointer; }
+button.option:active { transform: scale(.98); }
+.option .case {
+    width: 22px; height: 22px; flex-shrink: 0; border-radius: 5px;
+    border: 2px solid var(--doux); display: grid; place-items: center;
+    font-weight: 700; font-size: .85rem; line-height: 1; color: #fff;
+}
+.option .nom { flex: 1; font-weight: 700; letter-spacing: .06em; }
+.option .code-ville { color: var(--doux); font-size: .8rem; }
+.option.coche { border-color: var(--accent); background: #fff4f2; }
+.option.coche .case { background: var(--accent); border-color: var(--accent); }
+
+.dates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+.dates select {
+    width: 100%; min-height: 44px; padding: 6px 8px;
+    font: inherit; font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--encre);
+    background: #fff; border: 2px solid var(--ligne); border-radius: 10px;
+}
+.dates select:disabled { opacity: .45; }
+
+/* Code-barres en vrais éléments (sortent sur le PDF). */
+.code-barre { display: flex; gap: 2px; background: none; }
+.code-barre i { display: block; height: 100%; background: var(--encre); flex-basis: 0; }
+
+.billet .conditions { margin: 0; padding: 0 14px 12px; }
+.final > .conditions { display: none; }
+
+.bouton.whatsapp { background: #1f8f4e; }
+
+/* Copie du billet photographiée pour le PDF : hors de l'écran, à taille de téléphone. */
+.capture { position: fixed; left: -10000px; top: 0; width: 360px; pointer-events: none; }
+.capture .billet { border-radius: 0; box-shadow: none; }
+.capture .billet-talon::before, .capture .billet-talon::after { display: none; }
+
+/* --- Escape game -------------------------------------------------------- */
+
+.chrono {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+    display: flex; justify-content: space-between; align-items: center;
+    margin: 0 -16px 10px; padding: 10px 16px;
+    background: #7a1f2b; color: #fff;
+    font-family: var(--mono); box-shadow: 0 4px 12px -6px rgba(0, 0, 0, .5);
+}
+.chrono-temps { font-size: 1.35rem; font-weight: 700; letter-spacing: .05em; }
+.chrono-salle { font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+.chrono.urgent { background: #c0261c; animation: pulse 1s infinite; }
+@keyframes pulse { 50% { background: #8f1a13; } }
+
+.regles { text-align: left; margin: 0 0 20px; padding: 0; list-style: none; display: grid; gap: 8px; font-size: .95rem; }
+.centre { text-align: center !important; }
+
+.salle-entete .grand-emoji { font-size: 2.6rem; }
+.toucher { text-align: center; color: var(--doux); font-size: .85rem; margin: 16px 0 8px; position: relative; z-index: 1; }
+
+.objets { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; position: relative; z-index: 1; }
+.objet {
+    min-height: 92px; padding: 10px 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    font: inherit; font-size: .85rem; color: var(--encre); cursor: pointer; touch-action: manipulation;
+    background: var(--carte); border: 2px solid var(--ligne); border-radius: 14px;
+    box-shadow: 0 6px 14px -10px rgba(0, 0, 0, .4);
+}
+.objet:active { transform: scale(.97); }
+.objet-emoji { font-size: 1.9rem; line-height: 1.1; }
+.objet-nom { font-weight: 600; text-align: center; line-height: 1.25; }
+.objet.selection { border-color: var(--principal); background: #fff; }
+.objet.resolu { border-color: var(--vert); }
+.objet.verrou { background: var(--principal); color: #fff; border-color: var(--principal); grid-column: span 2; min-height: 72px; flex-direction: row; gap: 10px; }
+.objet.verrou.selection { border-color: var(--or); }
+
+.cadenas h3 { color: var(--principal); font-size: 1.3rem; margin-bottom: 4px; }
+.cadenas .consigne { margin-bottom: 16px; }
+.molettes { display: flex; justify-content: center; gap: 8px; margin-bottom: 16px; }
+.molette {
+    display: flex; flex-direction: column; align-items: center;
+    background: #2b2a33; border-radius: 12px; padding: 6px 4px; width: 64px;
+}
+.molette .symbole { font-size: 1.4rem; line-height: 1.4; color: #fff; font-family: var(--mono); font-weight: 700; }
+.molette .chiffre { font-family: var(--mono); font-size: 1.9rem; font-weight: 700; color: #f5c451; line-height: 1.3; }
+.fleche {
+    width: 100%; min-height: 44px; border: 0; border-radius: 8px;
+    background: #3d3c47; color: #fff; font-size: 1rem; cursor: pointer; touch-action: manipulation;
+}
+.fleche:active { background: #555463; }
+.saisie-lettres { margin-bottom: 14px; }
+.code-lettres {
+    width: 100%; min-height: 60px; text-align: center;
+    font-family: var(--mono); font-size: 1.7rem; font-weight: 700; letter-spacing: .4em; text-transform: uppercase;
+    border: 2px solid var(--ligne); border-radius: 12px; background: #2b2a33; color: #f5c451;
+}
+.code-lettres:focus { outline: none; border-color: var(--or); }
+
+.inventaire { margin-top: 22px; position: relative; z-index: 1; }
+.inventaire h3 { font-size: 1rem; color: var(--principal); text-align: center; margin-bottom: 8px; }
+.inventaire ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.inventaire li { background: var(--carte); border: 1px dashed var(--or); border-radius: 20px; padding: 6px 12px; font-size: .85rem; }
+
+.perdu { border-top: 6px solid #c0261c; }
+
+/* --- Carte imprimée (version escape game) ------------------------------- */
+
+.carte-noel { width: 128mm; min-height: 182mm; padding: 9mm 9mm; gap: 3.5mm; justify-content: space-between; }
+.cn-frise { font-size: 1.35rem; letter-spacing: .35em; line-height: 1.2; }
+.cn-message { font-family: var(--serif); font-size: .98rem; line-height: 1.55; margin: 0; text-align: justify; }
+.cn-message .dore { color: #e9b949; font-weight: 700; }
+.cn-bas { display: flex; align-items: center; justify-content: space-between; gap: 6mm; width: 100%; }
+.cn-grille { flex: 1; background: #fbefe0; color: #2b2a33; border-radius: 3mm; padding: 2.5mm; }
+.cn-grille-titre { font-family: var(--mono); font-size: .62rem; letter-spacing: .15em; text-transform: uppercase; color: #7a1f2b; margin-bottom: 1.5mm; }
+.cn-cases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5mm; }
+.cn-cases div { display: flex; align-items: center; justify-content: center; gap: 1.5mm; background: #fff; border-radius: 2mm; padding: 1mm; }
+.cn-cases span { font-size: 1.1rem; }
+.cn-cases b { font-family: var(--mono); font-size: 1rem; }
+.cn-qr { display: flex; flex-direction: column; align-items: center; gap: 1.5mm; }
+.carte-noel .qr { width: 30mm; height: 30mm; }
+.cn-bas { gap: 4mm; }
+.cn-horloge { width: 24mm; height: 24mm; flex-shrink: 0; }

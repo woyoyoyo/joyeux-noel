@@ -1,0 +1,20 @@
+<div class="confettis" aria-hidden="true">
+    @foreach (var c in morceaux)
+    {
+        <i style="@c"></i>
+    }
+</div>
+
+@code {
+    private static readonly string[] Couleurs = ["#e0645a", "#f2b84b", "#3a6ea5", "#7cc4a4", "#f4a6b8"];
+
+    private readonly string[] morceaux = Enumerable.Range(0, 60).Select(i =>
+    {
+        var r = Random.Shared;
+        var I = System.Globalization.CultureInfo.InvariantCulture;
+        return string.Create(I,
+            $"left:{r.Next(0, 100)}%;background:{Couleurs[i % Couleurs.Length]};" +
+            $"animation-delay:{r.NextDouble() * 1.5:0.00}s;animation-duration:{2.5 + r.NextDouble() * 2:0.00}s;" +
+            $"--derive:{r.Next(-80, 80)}px;--tour:{r.Next(180, 900)}deg;");
+    }).ToArray();
+}
