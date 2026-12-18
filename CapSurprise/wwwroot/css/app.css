@@ -438,3 +438,9 @@ button.option:active { transform: scale(.98); }
 .carte-noel .qr { width: 30mm; height: 30mm; }
 .cn-bas { gap: 4mm; }
 .cn-horloge { width: 24mm; height: 24mm; flex-shrink: 0; }
+
+/* --- Rejouer : bien visible, même sur l'écran du billet ------------------- */
+.pied { padding-bottom: 24px; }
+.bouton.rejouer { margin: 0 auto; }
+.pied-question { margin: 0 0 10px; font-size: .95rem; color: inherit; }
+.pied-choix { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }

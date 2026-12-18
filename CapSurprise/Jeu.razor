@@ -245,20 +245,26 @@
         <footer class="pied">
             @if (confirmerRaz)
             {
-                <span>Tout effacer et recommencer ?</span>
-                <button class="lien" @onclick="Recommencer">Oui</button>
-                <button class="lien" @onclick="() => confirmerRaz = false">Non</button>
+                <p class="pied-question">
+                    @(p.TempsFinalSecondes is null
+                        ? "Tout effacer et recommencer la mission depuis le début ?"
+                        : "Tout effacer, y compris ton billet, et rejouer la mission depuis le début ?")
+                </p>
+                <div class="pied-choix">
+                    <button class="bouton plein" @onclick="Recommencer">Oui, on recommence</button>
+                    <button class="bouton" @onclick="() => confirmerRaz = false">Non</button>
+                </div>
             }
             else
             {
-                <button class="lien discret" @onclick="() => confirmerRaz = true">Recommencer</button>
+                <button class="bouton rejouer" @onclick="() => confirmerRaz = true">🔄 Rejouer depuis le début</button>
             }
         </footer>
     }
 </main>
 
 @code {
-    private const string Cle = "cadeau-noel-v7";
+    private const string Cle = "cadeau-noel-v8";
     private static int NbEtapes => Scenario.Escales.Length;
 
     private Progression p = new();
@@ -479,6 +485,16 @@
         messageEnvoi = null;
         recompense = null;
         ouverte = null;
+        await Js("cadeau.haut");
+    }
+
+    // Le billet ne s'affiche que si la mission a vraiment été terminée : sinon, la sauvegarde est ignorée.
+    private static bool Coherente(Progression lu)
+    {
+        var missionFinie = lu.Demarre && lu.Debut is not null && lu.Salle >= NbEtapes && lu.TempsFinalSecondes is not null;
+        if ((lu.VoyageRevele || lu.BilletOuvert || lu.TempsFinalSecondes is not null) && !missionFinie) return false;
+        if (lu.BilletOuvert && !lu.VoyageRevele) return false;
+        return lu.Salle >= 0 && lu.Salle <= NbEtapes;
     }
 
     // Le stockage local peut être indisponible (navigation privée) : le jeu marche quand même.
@@ -492,7 +508,13 @@
         {
             var json = await JS.InvokeAsync<string?>("localStorage.getItem", Cle);
             var lu = json is null ? null : JsonSerializer.Deserialize(json, ProgressionJson.Default.Progression);
-            if (lu is not null && lu.IndicesSalles.Count < NbEtapes) lu.IndicesSalles = ZeroIndices();
+            if (lu is null) return null;
+            if (!Coherente(lu))
+            {
+                await Effacer();
+                return null;
+            }
+            if (lu.IndicesSalles.Count < NbEtapes) lu.IndicesSalles = ZeroIndices();
             return lu;
         }
         catch (Exception e) when (e is JSException or JsonException)
