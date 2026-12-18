@@ -27,6 +27,34 @@
         <a href="." class="reload">Recharger</a>
         <span class="dismiss">✕</span>
     </div>
+    <script>
+        // Filet de sécurité : après une mise à jour du site, le téléphone peut garder l'ancienne page en cache
+        // et réclamer des fichiers qui n'existent plus. Si le jeu n'a pas démarré, on recharge une fois sans cache,
+        // puis on propose un bouton.
+        (function () {
+            var cle = 'cadeau-rechargement';
+            function demarre() { return !document.querySelector('#app .demarrage'); }
+            function recharger() {
+                var u = new URL(location.href);
+                u.searchParams.set('v', Date.now());
+                location.replace(u.toString());
+            }
+            function secours() {
+                if (demarre()) { sessionStorage.removeItem(cle); return; }
+                if (!sessionStorage.getItem(cle)) { sessionStorage.setItem(cle, '1'); recharger(); return; }
+                var bloc = document.querySelector('#app .demarrage');
+                if (bloc && !bloc.querySelector('button')) {
+                    var b = document.createElement('button');
+                    b.className = 'bouton plein';
+                    b.textContent = 'Le cadeau est coincé : recharger';
+                    b.onclick = recharger;
+                    bloc.appendChild(b);
+                }
+            }
+            window.addEventListener('unhandledrejection', function () { setTimeout(secours, 500); });
+            setTimeout(secours, 25000);
+        })();
+    </script>
     <script src="js/cadeau.js"></script>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
 </body>
